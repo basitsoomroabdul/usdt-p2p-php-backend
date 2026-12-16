@@ -1,0 +1,3 @@
+<?php
+require_once __DIR__.'/../app/bootstrap.php';require_once __DIR__.'/../app/layout.php';require_login();$u=current_user();$s=db()->prepare('SELECT COUNT(*) FROM users WHERE referred_by=?');$s->execute([$u['id']]);$count=$s->fetchColumn();
+page_start('My Team');?><div class="card"><h2>My Team & Referrals</h2><p>Referral code: <b><?=e($u['referral_code'])?></b></p><p>Share link: <code><?=e(APP_URL)?>/register.php?ref=<?=e($u['referral_code'])?></code></p><h3>Direct referrals: <?= (int)$count ?></h3><p class="muted">Referral rewards are disabled by default. Admin must configure and approve a real bonus policy before crediting balances.</p></div><?php page_end();?>

@@ -1,0 +1,4 @@
+<?php
+require_once __DIR__.'/../app/bootstrap.php';require_once __DIR__.'/../app/layout.php';require_login();$u=current_user();
+$s=db()->prepare('SELECT * FROM ledger WHERE user_id=? ORDER BY id DESC LIMIT 50');$s->execute([$u['id']]);$rows=$s->fetchAll();
+page_start('Mine');?><div class="card"><h2>My Account</h2><p>Name: <?=e($u['name'])?></p><p>Email: <?=e($u['email'])?></p><p>Referral code: <?=e($u['referral_code'])?></p></div><h3>Transaction Ledger</h3><div class="table-wrap"><table><tr><th>DATE</th><th>TYPE</th><th>AMOUNT</th><th>DIRECTION</th><th>REFERENCE</th></tr><?php foreach($rows as $r):?><tr><td><?=e($r['created_at'])?></td><td><?=e($r['entry_type'])?></td><td><?=money_usdt($r['amount'])?></td><td><?=e($r['direction'])?></td><td><?=e($r['reference'])?></td></tr><?php endforeach;?></table></div><?php page_end();?>

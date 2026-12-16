@@ -1,0 +1,9 @@
+<?php
+require_once __DIR__.'/../app/bootstrap.php';require_once __DIR__.'/../app/layout.php';require_login();
+if($_SERVER['REQUEST_METHOD']==='POST'){verify_csrf();$amount=(float)($_POST['amount']??0);$network=$_POST['network']??'';
+$pdo=db();$pdo->beginTransaction();try{$s=$pdo->prepare('SELECT available FROM wallets WHERE user_id=? FOR UPDATE');$s->execute([$_SESSION['user_id']]);$w=$s->fetch();$min=(float)$pdo->query("SELECT setting_value FROM settings WHERE setting_key='minimum_sell'")->fetchColumn();
+if(!$w || $amount<$min || $amount>(float)$w['available'] || !in_array($network,['TRC20','BEP20'],true))throw new RuntimeException('Insufficient available balance or invalid amount/network.');
+$code='SELL-'.strtoupper(bin2hex(random_bytes(5)));$pdo->prepare("INSERT INTO orders(order_code,user_id,order_type,network,amount,status) VALUES(?,?,'sell',?,?, 'pending')")->execute([$code,$_SESSION['user_id'],$network,$amount]);
+$pdo->prepare('UPDATE wallets SET available=available-?,reserved=reserved+? WHERE user_id=?')->execute([$amount,$amount,$_SESSION['user_id']]);ledger((int)$_SESSION['user_id'],'sell_reserve',$amount,'reserve',$code,'USDT reserved for sell request');$pdo->commit();flash('Sell request submitted. Your USDT is reserved pending admin review.');redirect('sell.php');
+}catch(Throwable $e){$pdo->rollBack();flash($e instanceof RuntimeException?$e->getMessage():'Could not create sell request.');}}
+page_start('Sell USDT');?><div class="card form"><h2>Sell USDT</h2><p class="muted">Only available internal balance can be reserved for a sell request.</p><form method="post"><?=csrf_field()?><label>Amount (USDT)</label><input type="number" name="amount" min="10" step="0.00000001" required><label>Network</label><select name="network"><option>TRC20</option><option>BEP20</option></select><button class="btn">Create Sell Request</button></form></div><?php page_end();?>
